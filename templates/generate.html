@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Генерация — CanaryGuard{% endblock %}
+{% block content %}
+
+<h1>Генерация canary-файла</h1>
+
+<div class="grid2">
+  <form method="post" class="card form">
+    <label>Студент
+      <select name="student_id" required>
+        {% for s in students %}
+          <option value="{{ s.id }}">{{ s.full_name }} ({{ s.email }})</option>
+        {% else %}
+          <option disabled>Сначала добавьте студента</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>Название материала
+      <input name="material_name" required placeholder="Лекция 5. Алгоритмы сортировки">
+    </label>
+    <label>Размер файла (МБ)
+      <input name="size_mb" type="number" min="{{ min_mb }}" max="{{ max_mb }}"
+             value="5" step="1">
+    </label>
+    <p class="hint">Внутрь файла вшивается персональный маяк с ФИО, e-mail и кодом.</p>
+    <button type="submit" class="btn">Сгенерировать</button>
+  </form>
+
+  <div class="card">
+    <h2>Созданные файлы</h2>
+    <table>
+      <thead><tr><th>Материал</th><th>Размер</th><th>Код</th><th></th></tr></thead>
+      <tbody>
+      {% for f in files %}
+        <tr>
+          <td>{{ f.material_name }}</td>
+          <td>{{ (f.file_size / 1048576) | round(1) }} МБ</td>
+          <td><code>{{ f.canary_code[:10] }}…</code></td>
+          <td><a class="btn small" href="/download/{{ f.id }}">Скачать</a></td>
+        </tr>
+      {% else %}
+        <tr><td colspan="4" class="empty">Пока нет файлов</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+{% endblock %}

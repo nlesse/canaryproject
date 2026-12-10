@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CanaryGuard — защита учебных материалов</title>
+<style>
+  :root{
+    --bg:#0f1218; --panel:#171c26; --panel2:#1f2633;
+    --accent:#ffcf3f; --accent2:#4ad3a0; --danger:#ff6b6b;
+    --text:#e7ecf3; --muted:#8a97a8; --border:#263043;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:radial-gradient(1200px 600px at 20% -10%,#1b2432,var(--bg));
+    color:var(--text);
+    font-family:"Segoe UI",Roboto,system-ui,sans-serif;
+    min-height:100vh;display:flex;flex-direction:column;
+  }
+  a{color:var(--accent2);text-decoration:none}
+  h1{font-size:28px;margin:0 0 18px}
+  h2{font-size:18px;margin:0 0 14px}
+  h3{font-size:16px;margin:18px 0 10px}
+
+  .topbar{
+    display:flex;align-items:center;gap:28px;flex-wrap:wrap;
+    padding:14px 26px;background:rgba(15,18,24,.92);
+    border-bottom:1px solid var(--border);
+    position:sticky;top:0;z-index:10;backdrop-filter:blur(6px);
+  }
+  .logo{font-weight:800;font-size:22px;letter-spacing:.5px}
+  .logo span{color:var(--accent)}
+  nav{display:flex;gap:8px;flex-wrap:wrap}
+  nav button{
+    background:transparent;border:none;color:var(--muted);
+    font-weight:500;padding:6px 12px;border-radius:8px;
+    cursor:pointer;font-size:14px;font-family:inherit;transition:.2s;
+  }
+  nav button:hover{color:var(--text);background:var(--panel2)}
+  nav button.active{color:#111;background:var(--accent)}
+
+  .container{flex:1;max-width:1200px;margin:0 auto;padding:28px 22px;width:100%}
+  .page{display:none}
+  .page.active{display:block}
+
+  .hero{
+    padding:32px 26px;border-radius:18px;
+    background:linear-gradient(135deg,#1d2637,#141a24);
+    border:1px solid var(--border);margin-bottom:22px;
+  }
+  .hero h1{margin:0 0 10px;font-size:30px}
+  .hero p{color:var(--muted);margin:0;max-width:760px;line-height:1.5}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:22px}
+  .stat{
+    background:var(--panel);border:1px solid var(--border);
+    border-radius:14px;padding:16px;color:var(--muted);font-size:14px;
+  }
+  .stat span{display:block;font-size:30px;font-weight:800;color:var(--accent);margin-bottom:4px}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+  .card{
+    background:var(--panel);border:1px solid var(--border);
+    border-radius:16px;padding:20px;overflow:auto;
+  }
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:left;color:var(--muted);font-weight:500;
+     border-bottom:1px solid var(--border);padding:8px 6px}
+  td{padding:8px 6px;border-bottom:1px solid var(--border)}
+  code{color:var(--accent2);background:#0c1016;padding:2px 6px;border-radius:6px;font-size:13px}
+
+  .form label{display:block;margin-bottom:14px;font-size:14px;color:var(--muted)}
+  .form input,.form select,.form textarea{
+    width:100%;margin-top:6px;padding:10px 12px;
+    background:var(--panel2);border:1px solid var(--border);
+    color:var(--text);border-radius:10px;font-size:14px;font-family:inherit;
+  }
+  .form textarea{resize:vertical}
+  .form input:focus,.form select:focus,.form textarea:focus{
+    outline:none;border-color:var(--accent);
+  }
+
+  .btn{
+    display:inline-block;padding:10px 18px;
+    background:var(--accent);color:#111;border:none;border-radius:10px;
+    font-weight:700;cursor:pointer;transition:.2s;
+    font-size:14px;font-family:inherit;
+  }
+  .btn:hover{filter:brightness(1.1)}
+  .btn.small{padding:6px 12px;font-size:13px}
+  .btn.ghost{background:transparent;color:var(--text);border:1px solid var(--border)}
+  .btn.ghost:hover{background:var(--panel2)}
+
+  .flash{padding:12px 16px;border-radius:10px;margin-bottom:14px;font-size:14px}
+  .flash.success{background:rgba(74,211,160,.15);color:var(--accent2);
+                 border:1px solid rgba(74,211,160,.3)}
+  .flash.error{background:rgba(255,107,107,.12);color:var(--danger);
+               border:1px solid rgba(255,107,107,.3)}
+
+  .hit{background:rgba(255,107,107,.08);border:1px solid rgba(255,107,107,.35);
+       border-radius:10px;padding:12px;margin-bottom:10px;font-size:14px}
+  .hit b{color:var(--danger)}
+  .hint{color:var(--muted);font-size:13px;line-height:1.5}
+  .badge{
+    display:inline-block;background:var(--panel2);color:var(--accent);
+    border:1px solid var(--border);border-radius:999px;
+    padding:4px 12px;font-size:13px;font-weight:600;margin-left:10px;
+    vertical-align:middle;
+  }
+  .badge.danger{background:rgba(255,107,107,.12);color:var(--danger);
+                border-color:rgba(255,107,107,.35)}
+
+  .footer{text-align:center;color:var(--muted);padding:18px;
+          border-top:1px solid var(--border);font-size:13px}
+
+  .empty{color:var(--muted);text-align:center;padding:18px;font-size:14px}
+
+  .notice{
+    background:rgba(255,207,63,.1);border:1px solid rgba(255,207,63,.4);
+    color:var(--accent);border-radius:10px;padding:12px 16px;
+    margin-bottom:18px;font-size:14px;line-height:1.5;
+  }
+
+  @media(max-width:860px){
+    .stats{grid-template-columns:1fr 1fr}
+    .grid2{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="logo">🐤 Canary<span>Guard</span></div>
+  <nav>
+    <button data-page="home" class="active">Главная</button>
+    <button data-page="students">Студенты</button>
+    <button data-page="generate">Генерация</button>
+    <button data-page="leaks">Утечки</button>
+    <button data-page="classify">ML-классификатор</button>
+  </nav>
+</header>
+
+<main class="container">
+
+  <div class="notice">
+    ⚡ Демо-режим без сервера: данные хранятся в браузере (localStorage).
+    Для реальной генерации файлов 2–200 МБ и полноценного ML нужен запуск
+    <code>python app.py</code>.
+  </div>
+
+  <!-- ГЛАВНАЯ -->
+  <section class="page active" id="page-home">
+    <section class="hero">
+      <h1>Canary-файлы против утечек учебных материалов</h1>
+      <p>Каждому студенту — персональная копия с невидимым маяком.
+         Если файл всплывёт в сети — мы точно узнаем, кто его слил.</p>
+    </section>
+
+    <section class="stats">
+      <div class="stat"><span id="stat-files">0</span>canary-файлов</div>
+      <div class="stat"><span id="stat-students">0</span>студентов</div>
+      <div class="stat"><span id="stat-leaks">0</span>утечек</div>
+      <div class="stat"><span id="stat-mb">0</span>МБ трафика</div>
+    </section>
+
+    <section class="grid2">
+      <div class="card">
+        <h2>Последние файлы</h2>
+        <table>
+          <thead><tr><th>Студент</th><th>Материал</th><th>Код</th></tr></thead>
+          <tbody id="home-files"></tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Последние утечки</h2>
+        <table>
+          <thead><tr><th>Студент</th><th>Источник</th></tr></thead>
+          <tbody id="home-leaks"></tbody>
+        </table>
+      </div>
+    </section>
+  </section>
+
+  <!-- СТУДЕНТЫ -->
+  <section class="page" id="page-students">
+    <h1>Студенты <span class="badge" id="students-count">0</span></h1>
+    <div class="grid2">
+      <form class="card form" id="student-form">
+        <h2>Добавить студента</h2>
+        <label>ФИО
+          <input name="full_name" required placeholder="Иванов Иван Иванович">
+        </label>
+        <label>E-mail
+          <input name="email" type="email" required placeholder="student@edu.ru">
+        </label>
+        <label>Группа
+          <input name="group_name" placeholder="ИС-21">
+        </label>
+        <button type="submit" class="btn">Добавить</button>
+      </form>
+      <div class="card">
+        <h2>Список</h2>
+        <table>
+          <thead><tr><th>ID</th><th>ФИО</th><th>E-mail</th><th>Группа</th></tr></thead>
+          <tbody id="students-list"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ГЕНЕРАЦИЯ -->
+  <section class="page" id="page-generate">
+    <h1>Генерация canary-файла</h1>
+    <div class="grid2">
+      <form class="card form" id="generate-form">
+        <label>Студент
+          <select name="student_id" id="gen-student" required></select>
+        </label>
+        <label>Название материала
+          <input name="material_name" required placeholder="Лекция 5. Алгоритмы сортировки">
+        </label>
+        <label>Размер файла (МБ), 2–200
+          <input name="size_mb" type="number" min="2" max="200" value="5">
+        </label>
+        <p class="hint">В демо-режиме файл формируется у тебя в браузере
+           и скачивается через кнопку «Скачать».</p>
+        <button type="submit" class="btn">Сгенерировать</button>
+      </form>
+      <div class="card">
+        <h2>Созданные файлы</h2>
+        <table>
+          <thead><tr><th>Материал</th><th>Размер</th><th>Код</th><th></th></tr></thead>
+          <tbody id="files-list"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- УТЕЧКИ -->
+  <section class="page" id="page-leaks">
+    <h1>Утечки и сканирование <span class="badge danger" id="leaks-count">0</span></h1>
+
+    <div class="card form" style="margin-bottom:18px">
+      <h2>Проверить текст на наличие canary-кодов</h2>
+      <form id="scan-form">
+        <label>Источник
+          <input name="source" placeholder="https://t.me/...">
+        </label>
+        <label>Вставьте текст
+          <textarea name="text" rows="6" required
+                    placeholder="Вставьте подозрительный текст…"></textarea>
+        </label>
+        <button type="submit" class="btn">Сканировать</button>
+      </form>
+      <div id="scan-result"></div>
+    </div>
+
+    <div class="card">
+      <h2>История утечек</h2>
+      <table>
+        <thead><tr><th>Код</th><th>Студент</th><th>Материал</th>
+                   <th>Источник</th><th>Когда</th></tr></thead>
+        <tbody id="leaks-list"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ML -->
+  <section class="page" id="page-classify">
+    <h1>ML-классификатор маяка</h1>
+    <div class="grid2">
+      <form class="card form" id="classify-form">
+        <label>Фрагмент текста маяка
+          <textarea name="text" rows="10" required
+                    placeholder="Вставьте фрагмент с canary-кодом…"></textarea>
+        </label>
+        <button type="submit" class="btn">Классифицировать</button>
+      </form>
+      <div class="card" id="classify-result">
+        <h2>Результат</h2>
+        <p class="hint">Введите текст и нажмите «Классифицировать».</p>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  CanaryGuard · защита учебных материалов · 2026
+</footer>
+
+<script>
+/* ============== ХРАНИЛИЩЕ ============== */
+const DB = {
+  students: JSON.parse(localStorage.getItem("cg_students") || "[]"),
+  files:    JSON.parse(localStorage.getItem("cg_files")    || "[]"),
+  leaks:    JSON.parse(localStorage.getItem("cg_leaks")    || "[]"),
+};
+function save(){
+  localStorage.setItem("cg_students", JSON.stringify(DB.students));
+  localStorage.setItem("cg_files",    JSON.stringify(DB.files));
+  localStorage.setItem("cg_leaks",    JSON.stringify(DB.leaks));
+}
+
+/* ============== НАВИГАЦИЯ ============== */
+document.querySelectorAll("nav button").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav button").forEach(b => b.classList.remove("active"));
+    document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("page-" + btn.dataset.page).classList.add("active");
+  });
+});
+
+/* ============== ОТРИСОВКА ============== */
+function renderHome(){
+  document.getElementById("stat-files").textContent    = DB.files.length;
+  document.getElementById("stat-students").textContent = DB.students.length;
+  document.getElementById("stat-leaks").textContent    = DB.leaks.length;
+  const totalMb = DB.files.reduce((s,f) => s + f.size_mb, 0);
+  document.getElementById("stat-mb").textContent = totalMb.toFixed(1);
+
+  const hf = document.getElementById("home-files");
+  hf.innerHTML = DB.files.length
+    ? DB.files.slice(-5).reverse().map(f => {
+        const st = DB.students.find(s => s.id === f.student_id);
+        return `<tr><td>${st ? st.full_name : '?'}</td>
+                    <td>${f.material_name}</td>
+                    <td><code>${f.canary_code.slice(0,10)}…</code></td></tr>`;
+      }).join("")
+    : `<tr><td colspan="3" class="empty">Пока нет файлов</td></tr>`;
+
+  const hl = document.getElementById("home-leaks");
+  hl.innerHTML = DB.leaks.length
+    ? DB.leaks.slice(-5).reverse().map(l => {
+        const st = DB.students.find(s => s.id === l.student_id);
+        return `<tr><td>${st ? st.full_name : '?'}</td>
+                    <td>${l.source}</td></tr>`;
+      }).join("")
+    : `<tr><td colspan="2" class="empty">Утечек не найдено 🎉</td></tr>`;
+}
+
+function renderStudents(){
+  document.getElementById("students-count").textContent = DB.students.length;
+  const el = document.getElementById("students-list");
+  el.innerHTML = DB.students.length
+    ? DB.students.map(s => `<tr>
+        <td>${s.id}</td><td>${s.full_name}</td>
+        <td>${s.email}</td><td>${s.group_name || ''}</td></tr>`).join("")
+    : `<tr><td colspan="4" class="empty">Пока нет студентов</td></tr>`;
+
+  const sel = document.getElementById("gen-student");
+  sel.innerHTML = DB.students.length
+    ? DB.students.map(s =>
+        `<option value="${s.id}">${s.full_name} (${s.email})</option>`).join("")
+    : `<option disabled>Сначала добавьте студента</option>`;
+}
+
+function renderFiles(){
+  const el = document.getElementById("files-list");
+  el.innerHTML = DB.files.length
+    ? DB.files.slice().reverse().map(f => `<tr>
+        <td>${f.material_name}</td>
+        <td>${f.size_mb} МБ</td>
+        <td><code>${f.canary_code.slice(0,10)}…</code></td>
+        <td><button class="btn small" data-dl="${f.id}">Скачать</button></td>
+      </tr>`).join("")
+    : `<tr><td colspan="4" class="empty">Пока нет файлов</td></tr>`;
+
+  el.querySelectorAll("[data-dl]").forEach(btn => {
+    btn.addEventListener("click", () => downloadFile(+btn.dataset.dl));
+  });
+}
+
+function renderLeaks(){
+  document.getElementById("leaks-count").textContent = DB.leaks.length;
+  const el = document.getElementById("leaks-list");
+  el.innerHTML = DB.leaks.length
+    ? DB.leaks.slice().reverse().map(l => `<tr>
+        <td><code>${l.canary_code.slice(0,10)}…</code></td>
+        <td>${l.student_name || '?'}</td>
+        <td>${l.material_name || '?'}</td>
+        <td>${l.source}</td>
+        <td>${l.detected_at.replace('T',' ').slice(0,19)}</td>
+      </tr>`).join("")
+    : `<tr><td colspan="5" class="empty">Утечек не зафиксировано</td></tr>`;
+}
+
+function renderAll(){
+  renderHome();
+  renderStudents();
+  renderFiles();
+  renderLeaks();
+}
+
+/* ============== СТУДЕНТЫ ============== */
+document.getElementById("student-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const s = {
+    id: DB.students.length ? Math.max(...DB.students.map(x=>x.id)) + 1 : 1,
+    full_name: fd.get("full_name").trim(),
+    email: fd.get("email").trim(),
+    group_name: fd.get("group_name").trim(),
+  };
+  DB.students.push(s);
+  save(); e.target.reset(); renderAll();
+});
+
+/* ============== ГЕНЕРАЦИЯ ============== */
+function canaryCode(){
+  const chars = "ABCDEF0123456789";
+  let s = "";
+  for (let i=0;i<24;i++) s += chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+
+document.getElementById("generate-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const sid = +fd.get("student_id");
+  const sizeMb = Math.max(2, Math.min(200, +fd.get("size_mb") || 5));
+  const st = DB.students.find(s => s.id === sid);
+  if (!st) { alert("Сначала добавьте студента"); return; }
+
+  const file = {
+    id: DB.files.length ? Math.max(...DB.files.map(x=>x.id)) + 1 : 1,
+    student_id: sid,
+    material_name: fd.get("material_name").trim(),
+    size_mb: sizeMb,
+    canary_code: canaryCode(),
+    created_at: new Date().toISOString(),
+  };
+  DB.files.push(file);
+  save(); e.target.reset(); renderAll();
+  alert("Файл создан: " + file.canary_code.slice(0,10) + "…\nНажмите «Скачать», чтобы получить его.");
+});
+
+function downloadFile(id){
+  const f = DB.files.find(x => x.id === id);
+  if (!f) return;
+  const st = DB.students.find(s => s.id === f.student_id) || {};
+
+  const header =
+`${'='.repeat(60)}
+  CANARY TRACE — КОНФИДЕНЦИАЛЬНЫЙ МАРКЕР
+${'='.repeat(60)}
+  Код маяка   : ${f.canary_code}
+  Студент     : ${st.full_name || '?'}
+  E-mail      : ${st.email || '?'}
+  Материал    : ${f.material_name}
+  Сформирован : ${f.created_at}
+${'='.repeat(60)}
+
+`;
+  const targetBytes = f.size_mb * 1024 * 1024;
+  const hidden = `\n\n[#CANARY:${f.canary_code}|${st.email || ''}|${f.material_name}]\n\n`;
+  const words = ["lorem","ipsum","dolor","sit","amet","consectetur","adipiscing","elit"];
+  const line = " " + words.slice(0,12).join(" ") + ".\n";
+  const filler = line.repeat(Math.ceil(targetBytes / line.length));
+
+  const blob = new Blob([header, filler, hidden], {type:"text/plain;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `${f.material_name.replace(/\s+/g,'_')}_${f.canary_code.slice(0,8)}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+/* ============== СКАНИРОВАНИЕ ============== */
+document.getElementById("scan-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const fd = new FormData(e.target);
+  const text = fd.get("text");
+  const source = fd.get("source") || "manual";
+  const found = [];
+
+  const re = /CANARY[:]?([A-F0-9]{16,24})/gi;
+  let m;
+  while ((m = re.exec(text)) !== null) {
+    const code = m[1].toUpperCase();
+    const f = DB.files.find(x => x.canary_code.toUpperCase() === code);
+    if (!f) continue;
+    const st = DB.students.find(s => s.id === f.student_id) || {};
+    found.push({file:f, student:st, code});
+    DB.leaks.push({
+      id: DB.leaks.length ? Math.max(...DB.leaks.map(x=>x.id)) + 1 : 1,
+      canary_code: code,
+      student_id: f.student_id,
+      student_name: st.full_name || '?',
+      material_name: f.material_name,
+      source: source,
+      detected_at: new Date().toISOString(),
+    });
+  }
+  if (found.length) save();
+
+  const box = document.getElementById("scan-result");
+  box.innerHTML = found.length
+    ? `<div class="result"><h3>Результат</h3>` + found.map(h =>
+        `<div class="hit">
+          ⚠️ Совпадение: <b>${h.student.full_name || '?'}</b>
+          (${h.student.email || '?'}) — «${h.file.material_name}».
+          <div class="hint">Код: ${h.code}</div>
+        </div>`).join("") + `</div>`
+    : `<p class="hint" style="margin-top:12px">Совпадений не найдено.</p>`;
+
+  renderAll();
+});
+
+/* ============== ML-КЛАССИФИКАТОР ============== */
+function classify(text){
+  const low = text.toLowerCase();
+  let label = "noise", conf = 0.5, labelRu = "Случайный текст (не маяк)";
+
+  const scores = {
+    personal_copy: 0,
+    hidden_marker: 0,
+    header_footer: 0,
+    noise: 0.1,
+  };
+  [["код маяка", 3], ["студент", 3], ["e-mail", 3], ["материал", 2],
+   ["персональная", 2], ["canary trace", 3], ["конфиденциальн", 2]
+  ].forEach(([k,w]) => { if (low.includes(k)) scores.personal_copy += w; });
+
+  if (/\[#canary:/i.test(text)) scores.hidden_marker += 6;
+  if (/={3,}/.test(text) || /canary trace/i.test(text)) scores.header_footer += 4;
+  if (/lorem|ipsum|dolor sit amet/i.test(text)) scores.noise += 5;
+
+  const best = Object.entries(scores).sort((a,b)=>b[1]-a[1])[0];
+  if (best[1] > 1){
+    label = best[0];
+    conf = Math.min(0.99, 0.5 + best[1] * 0.08);
+  }
+  labelRu = {
+    personal_copy: "Персональная копия (маяк с данными студента)",
+    hidden_marker: "Скрытый технический маркер",
+    header_footer: "Заголовок/подвал документа",
+    noise: "Случайный текст (не маяк)",
+  }[label];
+
+  const extracted = {};
+  const p = {
+    canary_code: /код маяка\s*[:|]?\s*([A-F0-9]{8,32})/i,
+    student: /студент\s*:\s*(.+)/i,
+    email: /([\w.+-]+@[\w-]+\.[\w.-]+)/i,
+    material: /материал\s*:\s*(.+)/i,
+    hidden: /\[#canary:([^\]]+)\]/i,
+  };
+  for (const [k,re] of Object.entries(p)){
+    const m = text.match(re);
+    if (m) extracted[k] = m[1].trim();
+  }
+  return {label, labelRu, conf, extracted};
+}
+
+document.getElementById("classify-form").addEventListener("submit", e => {
+  e.preventDefault();
+  const text = new FormData(e.target).get("text");
+  const r = classify(text);
+  const rows = Object.entries(r.extracted).map(([k,v]) =>
+    `<tr><td><b>${k}</b></td><td>${v}</td></tr>`).join("")
+    || `<tr><td colspan="2" class="empty">Поля не распознаны</td></tr>`;
+  document.getElementById("classify-result").innerHTML = `
+    <h2>Результат</h2>
+    <p><b>Тип:</b> ${r.labelRu}</p>
+    <p><b>Уверенность:</b> ${(r.conf*100).toFixed(1)}%</p>
+    <h3>Извлечённые поля</h3>
+    <table><tbody>${rows}</tbody></table>`;
+});
+
+/* ============== СТАРТ ============== */
+renderAll();
+</script>
+
+</body>
+</html>

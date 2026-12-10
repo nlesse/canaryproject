@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Утечки — CanaryGuard{% endblock %}
+{% block content %}
+
+<h1>Утечки и сканирование <span class="badge danger">{{ leaks|length }}</span></h1>
+
+<div class="card form" style="margin-bottom:18px">
+  <h2>Проверить текст на наличие canary-кодов</h2>
+  <form method="post" action="/scan">
+    <label>Источник (URL, Telegram-канал, файлообменник)
+      <input name="source" placeholder="https://...">
+    </label>
+    <label>Вставьте текст
+      <textarea name="text" rows="6" required
+                placeholder="Вставьте подозрительный текст для проверки…"></textarea>
+    </label>
+    <button type="submit" class="btn">Сканировать</button>
+  </form>
+
+  {% if scan_result is not none %}
+    <div class="result">
+      <h3>Результат</h3>
+      {% if scan_result %}
+        {% for h in scan_result %}
+          <div class="hit">
+            ⚠️ Совпадение: <b>{{ h.student }}</b> ({{ h.email }}) —
+            материал «{{ h.material }}»
+            <div class="hint" style="margin-top:6px">{{ h.human_readable }}</div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="hint">Совпадений не найдено.</p>
+      {% endif %}
+      {% if human_text %}
+        <p class="hint">ML-интерпретация: {{ human_text }}</p>
+      {% endif %}
+    </div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h2>История утечек</h2>
+  <table>
+    <thead>
+      <tr><th>Код</th><th>Студент</th><th>Материал</th>
+          <th>Источник</th><th>Когда</th></tr>
+    </thead>
+    <tbody>
+    {% for l in leaks %}
+      <tr>
+        <td><code>{{ l.canary_code[:10] }}…</code></td>
+        <td>{{ l.full_name or '?' }}</td>
+        <td>{{ l.material_name or '?' }}</td>
+        <td>{{ l.found_source }}</td>
+        <td>{{ l.detected_at[:19] }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="5" class="empty">Утечек не зафиксировано</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endblock %}

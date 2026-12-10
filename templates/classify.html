@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}ML-классификатор — CanaryGuard{% endblock %}
+{% block content %}
+
+<h1>ML-классификатор маяка</h1>
+
+<div class="grid2">
+  <form method="post" class="card form">
+    <label>Фрагмент текста маяка
+      <textarea name="text" rows="10" required
+                placeholder="Вставьте фрагмент с canary-кодом…"></textarea>
+    </label>
+    <button type="submit" class="btn">Классифицировать</button>
+  </form>
+
+  <div class="card">
+    <h2>Результат</h2>
+    {% if result %}
+      <p><b>Тип:</b> {{ result.label_ru }}</p>
+      <p><b>Уверенность:</b> {{ (result.confidence * 100) | round(1) }}%</p>
+
+      <h3>Извлечённые поля</h3>
+      <table>
+        <tbody>
+        {% for k, v in result.extracted.items() %}
+          <tr><td><b>{{ k }}</b></td><td>{{ v }}</td></tr>
+        {% else %}
+          <tr><td colspan="2" class="empty">Поля не распознаны</td></tr>
+        {% endfor %}
+        </tbody>
+      </table>
+
+      <p class="hint" style="margin-top:14px">{{ human_text }}</p>
+    {% else %}
+      <p class="hint">Введите текст и нажмите «Классифицировать».</p>
+    {% endif %}
+  </div>
+</div>
+
+{% endblock %}
